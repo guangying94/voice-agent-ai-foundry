@@ -1,0 +1,54 @@
+services:
+  agent-app:
+    build: 
+      context: .
+      args:
+        # Build-time arguments for Vite (baked into the frontend build)
+        VITE_WEBRTC_URL: ${VITE_WEBRTC_URL}
+        VITE_SESSIONS_URL: ${VITE_SESSIONS_URL}
+        VITE_API_KEY: ${VITE_API_KEY}
+        VITE_DEPLOYMENT: ${VITE_DEPLOYMENT}
+        VITE_VOICE: ${VITE_VOICE}
+        VITE_AGENT_ID: ${VITE_AGENT_ID}
+        VITE_AGENT_DESCRIPTION: ${VITE_AGENT_DESCRIPTION}
+        VITE_PROJECT_URL: ${VITE_PROJECT_URL}
+        VITE_SYSTEM_PROMPT: ${VITE_SYSTEM_PROMPT}
+    ports:
+      - "3000:3000"
+    environment:
+      # Runtime environment variables (Express Server)
+      - PORT=3000
+      - SUPERVISOR_AGENT_ID=${SUPERVISOR_AGENT_ID}
+      - SUPERVISOR_AGENT_PROJECT_URL=${SUPERVISOR_AGENT_PROJECT_URL}
+      - SUPERVISOR_AGENT_DESCRIPTION=${SUPERVISOR_AGENT_DESCRIPTION}
+      
+      # Azure Credentials (if using service principal instead of managed identity)
+      - AZURE_CLIENT_ID=${AZURE_CLIENT_ID}
+      - AZURE_CLIENT_SECRET=${AZURE_CLIENT_SECRET}
+      - AZURE_TENANT_ID=${AZURE_TENANT_ID}
+      
+      # Optional: Override default Azure credential method
+      # - AZURE_USE_CLI=false
+    
+    # For development with local .env file
+    env_file:
+      - .env
+    
+    # Health check
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    
+    # Restart policy
+    restart: unless-stopped
+    
+    # Resource limits (adjust as needed)
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 256M
